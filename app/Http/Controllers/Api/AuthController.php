@@ -24,13 +24,15 @@ class AuthController extends Controller
         $validated['password'] = Hash::make($validated['password']);
         $usuario = Usuario::create($validated);
 
-        // Generar token
-        $token = $usuario->createToken('api-token')->plainTextToken;
+        // Generar token con expiración (ejemplo: 1 hora)
+        $tokenResult = $usuario->createToken('api-token', ['*'], now()->addHour());
+        $token = $tokenResult->plainTextToken;
 
         return response()->json([
             'message' => 'Usuario registrado exitosamente',
             'usuario' => $usuario,
             'token'   => $token,
+            'expires_at' => $tokenResult->accessToken->expires_at ?? null,
         ], 201);
     }
 
@@ -47,18 +49,26 @@ class AuthController extends Controller
         $usuario = Usuario::where('email', $request->email)->first();
 
         if (! $usuario || ! Hash::check($request->password, $usuario->password)) {
+            // Registrar intento fallido en logs
+            \Log::warning('Intento fallido de login', [
+                'email' => $request->email,
+                'ip' => $request->ip(),
+                'fecha' => now()
+            ]);
             throw ValidationException::withMessages([
                 'email' => ['Credenciales inválidas.'],
             ]);
         }
 
-        // Generar token
-        $token = $usuario->createToken('api-token')->plainTextToken;
+        // Generar token con expiración (ejemplo: 1 hora)
+        $tokenResult = $usuario->createToken('api-token', ['*'], now()->addHour());
+        $token = $tokenResult->plainTextToken;
 
         return response()->json([
             'message' => 'Login exitoso',
             'usuario' => $usuario,
             'token'   => $token,
+            'expires_at' => $tokenResult->accessToken->expires_at ?? null,
         ]);
     }
 
@@ -80,10 +90,19 @@ class AuthController extends Controller
     /**
      * Logout (revocar tokens)
      */
+    /**
+     * Logout seguro: revoca todos los tokens del usuario autenticado.
+     * Si el usuario no está autenticado, responde 401 Unauthorized.
+     */
     public function logout(Request $request)
     {
-        $request->user()->tokens()->delete();
-
+        $user = $request->user();
+        if (!$user) {
+            // Si no hay usuario autenticado, responder 401
+            return response()->json(['message' => 'No autenticado'], 401);
+        }
+        // Revocar todos los tokens del usuario
+        $user->tokens()->delete();
         return response()->json([
             'message' => 'Logout exitoso, tokens revocados'
         ]);

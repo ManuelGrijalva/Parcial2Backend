@@ -21,7 +21,9 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 // Rutas para el controlador de usuarios, asignando nombres personalizados
 
-Route::prefix('usuarios')->group(function () {
+
+// Proteger todas las rutas de usuarios con auth:sanctum y validar origen
+Route::middleware(['auth:sanctum', 'validate.origin'])->prefix('usuarios')->group(function () {
     Route::get('/listUsers', [UsuarioController::class, 'index']);
     Route::post('/addUser', [UsuarioController::class, 'store']);
     Route::get('/addUser', [UsuarioController::class, 'createUserForm']); // Para testing desde navegador
@@ -31,12 +33,14 @@ Route::prefix('usuarios')->group(function () {
 });
 
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+// Limitar la ruta de login a 5 intentos por minuto para evitar fuerza bruta
+Route::middleware('throttle:5,1')->post('/login', [AuthController::class, 'login']);
 Route::get('/login', [AuthController::class, 'loginForm']); // Para testing desde navegador
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 
-// Rutas para tareas
-Route::prefix('tareas')->group(function () {
+
+// Proteger todas las rutas de tareas con auth:sanctum y validar origen
+Route::middleware(['auth:sanctum', 'validate.origin'])->prefix('tareas')->group(function () {
     Route::get('/', [TareaController::class, 'index']);
     Route::post('/', [TareaController::class, 'store']);
     Route::get('/usuarios', [TareaController::class, 'getUsers']); // Para obtener usuarios para el selector
