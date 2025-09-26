@@ -21,6 +21,15 @@ class Tarea extends Model
         'fecha_vencimiento' => 'date',
     ];
 
+    /**
+     * [TENANT] Obtener la conexión de base de datos para el modelo
+     * Asegura que siempre use la conexión del tenant activo
+     */
+    public function getConnectionName()
+    {
+        return config('database.default');
+    }
+
     // Relación con Usuario
     public function user()
     {

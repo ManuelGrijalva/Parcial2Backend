@@ -21,6 +21,8 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        // [TENANT] Middleware para detectar subdominio y configurar tenant
+        \App\Http\Middleware\MultiTenancyMiddleware::class,
     ];
 
     /**
@@ -56,6 +58,8 @@ class Kernel extends HttpKernel
         'auth' => \App\Http\Middleware\Authenticate::class,
         // Middleware para validar el origen de la petición (CORS extra)
         'validate.origin' => \App\Http\Middleware\ValidateOrigin::class,
+        // [TENANT] Middleware de multitenancy
+        'tenant' => \App\Http\Middleware\MultiTenancyMiddleware::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
